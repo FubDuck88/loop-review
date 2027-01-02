@@ -63,17 +63,23 @@ Use for code, PRs, RFCs, PRDs, designs, and operational reviews.
 
 Write `loop_review_report.md` (or `loop_review_report_<slug>.md` when auditing multiple deliverables in one session) using the path hierarchy in [runtime_adapters.md](./runtime_adapters.md) with these exact 5 sections in order:
 
+- **Panel Mode:** Always declare the isolation tier achieved (`Enforced Read-Only Subagents`, `Prompt-Restricted Subagents (Chair git-status verified)`, or `Sequential Single-Context Fallback`).
+- **Audit Status:** `Complete` (all required checks within declared scope ran), `Conditional (<limitations>)` (completed with material limits such as unexecuted tests or unrendered visuals), or `Incomplete (<missing essentials>)` (critical evidence unreadable/missing).
+- **Evidence Tags (Section 4):** Tag each finding `[Observed]` (directly verified in source, tests, logs, CSVs, or visuals) vs. `[Inferred]` / `[Unverified]` (static deduction or unexecuted check).
+
 ```markdown
 # Loop Review Report — <Deliverable Name>
 
 ## 1. Executive Summary
 - **Loop:** #1 (Initial Review)
+- **Panel Mode:** <Enforced Read-Only Subagents | Prompt-Restricted Subagents (Chair git-status verified) | Sequential Single-Context Fallback>
+- **Audit Status:** <Complete | Conditional (<material limitations>) | Incomplete (<blocking missing evidence>)>
 - **Target Scope & Coverage:** <files audited + explicit coverage boundaries if large>
-- **Evaluation Mode:** <Mode A (Rubric/Scale) | Mode B (Severity & Verdict)>
+- **Evaluation Mode:** <Mode A (quote exact workspace rubric criterion weights if present, or 100-pt default + scale) | Mode B (Severity & Verdict)>
 - **Panel:** Reviewer 1 (<Lens>) · Reviewer 2 (<Lens>) [· Reviewer 3 (<Lens>)]
 - **Final Outcome:** <Moderated Score & Grade | Consensus Verdict>
 - **Initial vs. Final Spread:** <e.g., 69.5 vs. 82.0 -> 75.0 agreed | Block vs. Request Changes -> Request Changes>
-- **Integrity / Risk Flags:** <Explicit refusals, stale artifact drift, unexecuted checks, or "None">
+- **Integrity / Risk Flags:** <Explicit refusals, stale artifact drift, UNREADABLE/BLOCKED inputs, unexecuted checks, or "None">
 
 ## 2. Debate Evolution
 <!-- Add a "Rev 3 (Init)" column and third value in R1/R2/R3 cells when 3 reviewers run; mark unused rounds "—" on early stop. -->
@@ -87,10 +93,10 @@ Write `loop_review_report.md` (or `loop_review_report_<slug>.md` when auditing m
 - **Recorded Dissent (if Chair Ruling applied):** <exact criterion-level dissenting view and rationale>
 
 ## 4. Prioritized Fix Plan
-- **`[CRITICAL]`** <Issue + exact location + legitimate fix + expected impact>
-- **`[HIGH]`** <Issue + exact location + legitimate fix + expected impact>
-- **`[MEDIUM]`** <Issue + exact location + legitimate fix + expected impact>
-- **`[LOW]`** <Optional non-blocking polish, if any>
+- **`[CRITICAL]` `[Observed|Inferred]`** <Issue + exact location + concrete mechanism/fix + expected impact>
+- **`[HIGH]` `[Observed|Inferred]`** <Issue + exact location + concrete mechanism/fix + expected impact>
+- **`[MEDIUM]` `[Observed|Inferred]`** <Issue + exact location + legitimate fix + expected impact>
+- **`[LOW]` `[Observed|Inferred]`** <Optional non-blocking polish, if any>
 
 ## 5. Open Decisions for Human Approval
 - <Trade-offs, scope calls, or rule refusals requiring explicit user sign-off before editing>
@@ -103,11 +109,12 @@ Write `loop_review_report.md` (or `loop_review_report_<slug>.md` when auditing m
 
 ## Loop #<N> Re-Review Scoreboard
 - **Revisions Audited:** <files/diffs/new ground-truth outputs>
-- **Panel Continuity:** <Same sessions reused | Re-instantiated identical personas due to cross-chat expiry>
+- **Panel Mode & Continuity:** <Panel Mode> · <Same sessions reused | Re-instantiated identical personas due to cross-chat expiry>
+- **Audit Status:** <Complete | Conditional (<limitations>) | Incomplete (<missing essentials>)>
 - **Previous Outcome (Loop #<N-1>):** <score or verdict>
 - **Updated Outcome (Loop #<N>):** <score or verdict> (<delta>)
 - **Chair Ruling / Recorded Dissent:** <None | criterion-level ruling & verbatim dissent>
-- **Integrity / Risk Flags:** <Explicit refusals, drift status, unverified claims, or "None">
+- **Integrity / Risk Flags:** <Explicit refusals, drift status, UNREADABLE/BLOCKED inputs, unverified claims, or "None">
 - **Verified Fixes:** <bullet list confirmed directly against updated ground truth>
 - **Remaining / Newly Introduced Issues:** <bullet list or "None">
 ```

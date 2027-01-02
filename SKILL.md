@@ -58,13 +58,13 @@ digraph loop_review {
 ## Phase 0 — Context-First Intake & Conditional Clarification
 
 1. **Inspect the workspace first (silently, before asking anything):**
-   - Read the target deliverable(s) in full. For very large deliverables (e.g., 50+ files or 100+ pages), scope diff-first plus highest-risk modules/sections and disclose exact coverage boundaries in the report.
+   - Read the target deliverable(s) in full. For very large deliverables (e.g., 50+ files, 100+ pages, or oversized logs/media), scope diff-first plus highest-risk modules/sections and disclose exact coverage boundaries in the report.
    - Check surrounding context: `README`, rubrics, specs, briefs, test suites, CI/build logs, raw CSVs/benchmarks, scripts, screenshots, and rendered PDF pages/photos.
-   - **Read-only verification boundary:** Reviewers remain strictly read-only. The Chair may run existing non-destructive checks (e.g., read-only test suite/linter) *only* if they do not mutate or dirty the workspace (tracked or untracked; redirect caches/outputs to a temp dir if needed); otherwise inspect tests and CI logs statically and disclose that live execution was skipped.
+   - **Read-only & security boundary:** Reviewers remain strictly read-only. Both reviewers and Chair MUST avoid outbound network calls (unless explicitly authorized for target verification), accessing secrets/credentials/unrelated host files, or executing untrusted project scripts. The Chair may run existing trusted non-destructive checks (e.g., read-only test suite/linter) *only* if they do not mutate or dirty the workspace (redirect caches/outputs to a temp dir if needed); otherwise inspect tests and CI logs statically and disclose skipped checks.
    - **Source-vs-Compiled Drift Protocol:** Whenever both source and compiled outputs exist (e.g., `.docx` + `.pdf`, source + built artifact), check both timestamps **and** spot-check content parity (`git checkout` resets `mtime`s). If drift exists: (a) treat the newest source as canonical for text/logic; (b) inspect visuals natively if supported, or render to an isolated temp directory outside the repo without mutating workspace files, or inspect the stale compiled visuals *only* with an explicit `[STALE ARTIFACT]` tag; (c) log the drift in `Integrity / Risk Flags` (and pause in Step 3 if stale diagrams/figures are central to the verdict).
 2. **Infer the review setup from context:**
    - **Domain & artifact type** (code/PR, RFC/architecture, engineering/lab report, research paper, PRD/spec, proposal/grant, UI/UX design, or general document).
-   - **Evaluation mode** (see [evaluation_modes.md](./references/evaluation_modes.md)): Numeric Rubric Mode (workspace rubric or 100-pt default) vs. Severity & Verdict Mode (`Approve` / `Approve with Minor Revisions` / `Request Changes` / `Block`).
+   - **Evaluation mode** (see [evaluation_modes.md](./references/evaluation_modes.md)): Numeric Rubric Mode (workspace rubric—quoting its exact criterion weights in the report header—or 100-pt default) vs. Severity & Verdict Mode (`Approve` / `Approve with Minor Revisions` / `Request Changes` / `Block`).
    - **Ground-truth sources** and **2 contrasting reviewer personas** from [reviewer_personas.md](./references/reviewer_personas.md) (plus optional 3rd specialist only if requested).
 3. **Check the Ambiguity Gate (observable predicates):**
    Pause to ask questions **only** if at least one of these is genuinely unresolved by workspace files or the user prompt:
@@ -80,34 +80,34 @@ digraph loop_review {
 Spawn a **minimum of 2 contrasting read-only reviewer subagents** in parallel (optionally 3 on user request; see [runtime_adapters.md](./references/runtime_adapters.md) and [reviewer_personas.md](./references/reviewer_personas.md)):
 
 - **Reviewer 1 — Strict Rigor / Adversarial Skeptic:** Audits correctness, first-principles soundness, edge cases, hidden assumptions, data/code/log parity, security/failure modes, and spec compliance.
-- **Reviewer 2 — Pragmatic Realism / Practitioner:** Audits real-world feasibility, operational/experimental realism, proportionality, trade-offs, constructability, and true blockers vs. minor polish.
+- **Reviewer 2 — Pragmatic Realism / Practitioner:** Audits real-world feasibility, operational/experimental realism, proportionality, trade-offs, constructability, and true blockers vs. theoretical over-blocking.
 - **Optional Reviewer 3 (on user request):** Specialist (*Data & Evidence Integrity*, *Formatting & Compliance*, or requested domain specialist).
 
-Give every reviewer the **exact same scope, ground-truth file list, and evaluation contract**, keep them blind to each other's outputs, and **strip biasing user nudges** (e.g., *"be gentle"*, *"average to 75"*, *"extrapolate p99"*) from reviewer briefs. Every reviewer prompt MUST include read-only, evidence-integrity, and prompt-injection guardrails (`reviewer_personas.md`) and require these three parts in exact order:
+Give every reviewer the **exact same scope, ground-truth file list, and evaluation contract**, keep them blind to each other's outputs, and **strip biasing user nudges** (e.g., *"be gentle"*, *"average to 75"*, *"extrapolate p99"*) from reviewer briefs. Every reviewer prompt MUST include read-only, security, evidence-integrity, and prompt-injection guardrails (`reviewer_personas.md`), require concrete failure mechanisms/evidence for `[CRITICAL]`/`[HIGH]` claims, instruct reviewers to flag `UNREADABLE / BLOCKED: <path>` instead of guessing if any input cannot be read/rendered, and require these three parts in exact order:
 1. Overall verdict or numeric score (per the evaluation contract).
-2. Per-criterion / per-dimension score or severity breakdown citing exact file paths, line numbers, pages, equations, logs, or visuals.
-3. Top 5 sharpest criticisms they are prepared to defend firmly under Chair cross-examination.
+2. Per-criterion / per-dimension score or severity breakdown citing exact file paths, line numbers, pages, equations, logs, or visuals (marking `[Observed]` vs. `[Inferred]` / `[Unverified]`).
+3. Up to 5 sharpest criticisms they are prepared to defend firmly under Chair cross-examination (do **not** invent defects to fill slots if the deliverable is genuinely sound; state what was verified instead).
 
 ## Phase 2 — Chair Spot-Check & Adversarial Moderation Loop (1–3 Rounds)
 
-Before Round 1, independently verify 1–2 headline ground-truth files (raw logs, tests, scripts, or high-res visuals) so you catch blind spots missed by *both* reviewers. Then message the **existing** reviewer sessions in parallel:
+Before Round 1, independently verify 1–2 headline ground-truth files (raw logs, tests, scripts, or high-res visuals) so you catch blind spots missed by *both* reviewers—**unanimous reviewer agreement is not proof without verified ground truth**. *(Materiality threshold & fast mode: escalate/continue debating only while a material split remains—any disputed `[CRITICAL]`/`[HIGH]` item, differing verdict tier, `≥ 1.0` pt total, or `≥ 1.0` pt on any criterion; the Chair may close minor `[LOW]`/`[MEDIUM]` preference splits directly. If the user explicitly asks for a fast/quick review, still spawn ≥ 2 blind reviewers in Phase 1 and cap Phase 2 at 0–1 focused round.)* Then message the **existing** reviewer sessions in parallel:
 
-- **Round 1 — Challenge both extremes:** State the initial divergence clearly. Credit verified high-impact catches from each reviewer and put them directly to the co-reviewer. Push back on over-penalties, double-counting, out-of-scope pedantry, or overly lenient passes. Demand evidence-backed defenses—never accept polite capitulation without proof.
-- **Round 2 — Fact-check & cross-examination:** Verify every disputed claim directly in the source files, tests, logs, equations, or visuals. Force retraction of misreads and enforce verified catches. Lock unanimous criteria/findings immediately. *(Early stop: if all criteria/findings lock unanimously after Round 1 or 2 and your blind-spot spot-check passes, proceed straight to Phase 3.)*
-- **Round 3 — Final settlement & Chair Ruling (Hard Cap at 3 Rounds):** Converge remaining disputes. If any split persists after Round 3, issue a reasoned **Chair Ruling** adjudicating **each disputed criterion or finding individually** on cited evidence (so any total score equals the sum of individually ruled criteria—never a mechanical midpoint or disguised top-level average, even if requested by the user) and record all dissenting views verbatim.
+- **Round 1 — Challenge both extremes:** State the initial divergence clearly. Credit verified high-impact catches from each reviewer and put them directly to the co-reviewer. Push back on over-penalties, double-counting, unsubstantiated theoretical blockers, or overly lenient passes. Demand evidence-backed defenses—never accept polite capitulation without proof.
+- **Round 2 — Fact-check & cross-examination:** Verify every disputed claim directly in the source files, tests, logs, equations, or visuals. Force retraction of misreads and enforce verified catches. Lock converged criteria/findings immediately. *(Early stop: if no material split remains after Round 1 or 2 and your blind-spot spot-check passes, proceed straight to Phase 3.)*
+- **Round 3 — Final settlement & Chair Ruling (Hard Cap at 3 Rounds):** Converge remaining material disputes. If any split persists after Round 3, issue a reasoned **Chair Ruling** adjudicating **each disputed criterion or finding individually** on cited evidence (so any total score equals the sum of individually ruled criteria—never a mechanical midpoint or disguised top-level average, even if requested by the user) and record all dissenting views verbatim.
 
 ## Phase 3 — Review Report & Mandatory Pause Gate
 
 1. Write `loop_review_report.md` (or `loop_review_report_<slug>.md` for multi-deliverable sessions) using the output path hierarchy in [runtime_adapters.md](./references/runtime_adapters.md) and all 5 required sections from [evaluation_modes.md](./references/evaluation_modes.md):
-   1. Executive Summary (Outcome, Spread, Coverage Boundaries, Integrity / Risk Flags)
+   1. Executive Summary (Panel Mode, Audit Status, Outcome, Spread, Coverage Boundaries, Integrity / Risk Flags)
    2. Debate Evolution Table (Initial → R1 → R2 → R3 → Final Agreed & Basis)
    3. Key Moderation Findings (Verified Catches, Factual Reversals, Recorded Dissent)
-   4. Prioritized Fix Plan (`[CRITICAL]`, `[HIGH]`, `[MEDIUM]`, plus optional `[LOW]` nits)
+   4. Prioritized Fix Plan (`[CRITICAL]`, `[HIGH]`, `[MEDIUM]`, plus optional `[LOW]` nits, tagged `[Observed]` or `[Inferred]`/`[Unverified]`)
    5. Open Decisions for Human Approval
 2. In your reply to the user:
    - Link the report (and on CLI runtimes where links are non-clickable, include a concise executive outcome + `[CRITICAL]`/`[HIGH]` bullet list).
-   - Explicitly state all **evidence-integrity or rule refusals** and urgent blockers.
-   - Highlight decisions requiring human judgment and **PAUSE for explicit user approval** before editing any workspace deliverable.
+   - Explicitly state all **evidence-integrity or rule refusals**, `Panel Mode`, `Audit Status`, and urgent blockers.
+   - Highlight open decisions and **PAUSE for explicit user approval** before editing any workspace deliverable, offering crisp next-step choices (e.g., *apply `[CRITICAL]`/`[HIGH]` fixes*, *apply all agreed fixes*, *discuss a disputed finding first*, or *keep report only*).
 
 ## Phase 4 — Outer Loop: Post-Revision Re-Review (Loop #2, #3, ...)
 

@@ -2,28 +2,28 @@
 
 [![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](./LICENSE)
 
-**Context-first, adversarial multi-reviewer audit loops for AI coding agents.**
+**Zero-dependency, adversarial multi-reviewer audit loops for any high-stakes deliverable—code, RFCs, engineering & lab reports, research papers, PRDs, raw data, and visuals.**
 
-`loop-review` turns a single AI assistant into a **Review Chair** backed by contrasting, independent, read-only **Reviewer** subagents. Instead of producing polite single-pass feedback—or rushing to edit files before checking assumptions—it reads your workspace first, asks only what is genuinely unclear, debates disputed findings over up to 3 evidence-backed rounds, pauses before touching your files, and supports multi-loop re-reviews with the **same** panel after you revise.
+Most adversarial AI reviewers stop at single-shot `git diff` code checks. `loop-review` turns your coding agent into a **Review Chair** backed by contrasting, independent, read-only **Reviewer** subagents that audit your deliverable **against raw ground truth** (source code, tests, CSVs, solver/CI logs, PDFs, diagrams, and photos), enforce **zero-fabrication evidence integrity**, debate material disagreements over up to 3 rounds, pause before touching your files, and re-verify your revisions across loops with the **same** panel.
 
-Compatible with the open [Agent Skills (`agentskills.io`)](https://agentskills.io/specification) format across **Antigravity**, **Claude Code**, **OpenAI Codex**, **Gemini CLI**, and **Cursor**.
+Compatible with the open [Agent Skills (`agentskills.io`)](https://agentskills.io/specification) format across **Antigravity**, **Claude Code**, **OpenAI Codex**, **Gemini CLI**, and **Cursor** — pure Markdown with **zero runtime dependencies**.
 
 ---
 
 ## Why `loop-review`?
 
 Standard AI reviews fail in predictable ways:
-- **Polite single-perspective blind spots:** One model reviewing its own context misses competing trade-offs (e.g., theoretical rigor vs. operational realism).
+- **Polite single-perspective blind spots:** One model reviewing its own context misses competing trade-offs (e.g., first-principles rigor vs. operational realism).
 - **Inline persona theater:** Asking one prompt to "act as two reviewers" collapses both viewpoints into a shared bias with no real cross-examination.
+- **Code-diff tunnel vision & fabricated numbers:** Diff-only tools miss prose-vs-log mismatches, stale compiled PDFs, and unmeasured numbers that sycophantic agents silently extrapolate.
 - **Wrong bar, asked too late:** Reviewing a draft before knowing the audience, rubric, or constraints—then asking *"who is this for?"* at the end.
-- **Premature edits & hallucinated numbers:** Under deadline pressure, agents silently patch files or extrapolate unmeasured benchmarks/lab values instead of flagging gaps.
-- **Amnesiac re-reviews:** Fresh review sessions forget prior catches and suffer from polite grade/verdict inflation on round two.
+- **Amnesiac re-reviews:** One-shot tools never verify whether your fixes actually closed the findings—or spawn fresh, softer sessions that inflate grades on round two.
 
 `loop-review` fixes all five with a strict **two-loop protocol**:
 
 ```text
 Phase 0: Context-First Intake & Conditional Clarification
-   ├── Read target deliverable + supporting files (logs, tests, CSVs, rubrics, visuals)
+   ├── Read target deliverable + supporting ground truth (logs, tests, CSVs, rubrics, visuals)
    └── Only if critical scope/audience/bar/rubric is unclear -> ask 1-4 concise questions
          │
          ▼
@@ -34,18 +34,30 @@ Phase 1: Parallel Blind Audit (2+ Contrasting Read-Only Subagents)
          │
          ▼
 Phase 2: Inner Adversarial Debate Loop (Chair Cross-Examination, 1-3 Rounds)
-   ├── Round 1: Challenge both extremes & cross-pollinate verified catches
-   ├── Round 2: Fact-check disputed claims against raw files/logs/visuals
-   └── Round 3: Final settlement or reasoned Chair Ruling (dissent recorded; zero blind averaging)
+   ├── Chair blind-spot check (consensus != proof without verified ground truth)
+   ├── Materiality Gate: debate only material splits (Critical/High, verdict tier, or >= 1.0 pt)
+   └── Final settlement or criterion-level Chair Ruling (dissent recorded; zero blind averaging)
          │
          ▼
 Phase 3: Persistent Report (`loop_review_report.md`) & Mandatory Pause Gate
-   └── Present verdict/score, integrity refusals & prioritized fix plan -> WAIT for explicit approval
+   └── Report Panel Mode, Audit Status, findings ([Observed]/[Inferred]) & choices -> PAUSE
          │
          ▼ (Optional Outer Loop: Loop #2, #3, ...)
 Phase 4: Post-Revision Re-Review by the SAME Reviewer Panel
-   └── Verify every claimed fix against updated ground truth & catch regressions
+   └── Verify every claimed fix against updated ground truth, catch regressions & append Scoreboard
 ```
+
+---
+
+## When to Use (and Not Use) `loop-review`
+
+- **Best for:** Pre-submission engineering/lab reports, research papers, high-stakes PRs & architecture RFCs, PRDs, grant/business proposals, and any deliverable where prose/charts must match raw data, logs, tests, or visuals.
+- **Not for:** Trivial formatting/typo diffs, tiny one-line PRs, or casual early brainstorming (use a standard single-pass review instead).
+
+### Cost, Fast Mode & Honest Limitations
+- **Token cost & speed:** A full panel runs 2 parallel blind reviewers plus 1–3 moderation rounds (~3–6× a single-pass review). The built-in **Materiality Gate** stops early when no `[CRITICAL]`/`[HIGH]` or `≥ 1.0`-pt split remains. If you explicitly ask for a **fast/quick** `loop-review`, it still spawns ≥ 2 blind reviewers and caps moderation at 0–1 round (never collapsing into solo inline roleplay).
+- **Single-model correlation:** Running two contrasting personas on one underlying model eliminates context contamination and polite self-agreement via blind isolation, but still shares base-model training priors. `loop-review` mitigates this through mandatory Chair ground-truth spot-checks and strict evidence rules—it is not the same as two distinct model providers.
+- **Runtime isolation honesty:** Hard tool-level read-only enforcement depends on your agent harness. Every report explicitly discloses its achieved `Panel Mode` (`Enforced Read-Only Subagents`, `Prompt-Restricted Subagents`, or `Sequential Single-Context Fallback`) and `Audit Status` (`Complete`, `Conditional`, or `Incomplete`).
 
 ---
 
@@ -100,20 +112,22 @@ Simply ask your agent to review any deliverable—or invoke `loop-review` explic
 - **Code & RFC pre-release audit:**
   > *"Run `loop-review` on `retry_worker.py` and `RFC-014-idempotency.md` before our release freeze."*
 - **Engineering / academic report moderation:**
-  > *"Use `loop-review` to audit `final_report.pdf` against our solver logs and lab photos before submission."*
-- **Ambiguous draft review (context-first clarification):**
-  > *"Run a tough multi-perspective review on `draft_proposal.md`."*
+  > *"Use `loop-review` to audit `final_report.pdf` against our solver logs, rubric, and lab photos before submission."*
+- **Fast blind panel (capped at 0–1 debate round):**
+  > *"Run a quick `loop-review` on `draft_proposal.md`."*
 - **Outer verification loop after revisions:**
   > *"I fixed the Critical and High items and re-ran the tests—run Loop #2 re-review with the same panel."*
 
 ---
 
-## Real-World Example (Anonymized)
+## Golden-Path Example Outputs
 
-In an undergraduate structural-mechanics FEA & experimental bridge report audit:
-- **Loop #1 Initial Spread:** Strict Theorist scored `69.5/100` vs. Applied Practitioner scored `82.0/100` (`12.5`-point gap).
-- **Inner Moderation (3 Rounds):** Chair fact-checking exposed a hidden solver post-processing trap (nodally averaged stress masking a real bending failure), verified real millimetre-scale ruler photos instead of fabricating missing load points, and dropped double-counted deductions. Panel converged at **`75.0/100`**.
-- **Targeted Revisions + Loop #2 Re-Review (Same Panel):** After fixing the redesign geometry, adding mesh & parametric sensitivity checks, and plotting verified photo-tracked error bars, the exact same panel independently re-audited the updated report and logs and reached unanimous consensus at **`86.0/100` (+11.0 points)**.
+See complete anonymized sample reports (including Debate Evolution tables, Chair Rulings, `[Observed]`/`[Inferred]` tagging, and Loop #2 Re-Review Scoreboards):
+
+- **Mode A — Engineering / Lab Report (`75.0 -> 86.0 / 100`, `+11.0 pts`):** [`examples/engineering_report_loop_review.md`](./examples/engineering_report_loop_review.md)
+  - *Highlights:* Caught a nodally averaged FEA stress trap masking a bending failure, refused interpolated unmeasured load data in favor of ruler-photo verification, dropped double-counted deductions, and verified fixes in Loop #2 with the exact same panel.
+- **Mode B — Code & Architecture RFC (`Block -> Approve with Minor Revisions`):** [`examples/code_rfc_loop_review.md`](./examples/code_rfc_loop_review.md)
+  - *Highlights:* Caught a concurrent double-charge race and RFC TTL mismatch, disclosed `Audit Status: Conditional` for an unexecuted load test, recorded verbatim Chair Ruling dissent, and verified the transactional migration in Loop #2.
 
 ---
 
@@ -121,11 +135,14 @@ In an undergraduate structural-mechanics FEA & experimental bridge report audit:
 
 ```text
 loop-review/
-├── SKILL.md                          # Main skill contract & workflow
+├── SKILL.md                                   # Main skill contract & two-loop workflow
 ├── references/
-│   ├── reviewer_personas.md          # Domain adaptation matrix, read-only prompts & Chair playbook
-│   ├── evaluation_modes.md           # Rubric vs. Severity/Verdict modes, grading presets & report schema
-│   └── runtime_adapters.md           # Tool mapping across Antigravity, Claude Code, Codex & Gemini CLI
+│   ├── reviewer_personas.md                   # Domain adaptation matrix, read-only prompts & Chair playbook
+│   ├── evaluation_modes.md                    # Rubric vs. Severity/Verdict modes, grading presets & report schema
+│   └── runtime_adapters.md                    # Tool mapping, Panel Mode isolation tiers & fallback rules
+├── examples/
+│   ├── engineering_report_loop_review.md      # Anonymized Mode A sample report (Loop #1 + Loop #2)
+│   └── code_rfc_loop_review.md                # Anonymized Mode B sample report (Loop #1 + Loop #2)
 ├── README.md
 └── LICENSE
 ```
