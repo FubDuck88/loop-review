@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="500" viewBox="0 0 860 500">
+<rect width="860" height="500" rx="12" fill="#ffffff" stroke="#e5e7eb"/>
+<text x="30" y="36" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="18" font-weight="700" fill="#111827">1. Measured Token Usage: Chair vs. Subagents (gemini-4-neon-high)</text>
+<text x="30" y="56" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="12" fill="#6b7280">Antigravity CLI (agy) · N=1 · Combined uncached in+out tokens (Chair + recovered on-disk subagent transcripts)</text>
+<rect x="205" y="72" width="12" height="12" rx="2" fill="#2563eb"/>
+<text x="222" y="82" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" font-weight="600" fill="#111827">Chair Input</text>
+<rect x="307.6" y="72" width="12" height="12" rx="2" fill="#0d9488"/>
+<text x="324.6" y="82" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" font-weight="600" fill="#111827">Chair Output (incl. think)</text>
+<rect x="509.20000000000005" y="72" width="12" height="12" rx="2" fill="#d97706"/>
+<text x="526.2" y="82" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" font-weight="600" fill="#111827">Subagents (in + out)</text>
+<line x1="205.0" y1="102" x2="205.0" y2="442" stroke="#e5e7eb"/>
+<text x="205.0" y="462" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" fill="#6b7280">0k</text>
+<line x1="330.0" y1="102" x2="330.0" y2="442" stroke="#e5e7eb"/>
+<text x="330.0" y="462" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" fill="#6b7280">70k</text>
+<line x1="455.0" y1="102" x2="455.0" y2="442" stroke="#e5e7eb"/>
+<text x="455.0" y="462" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" fill="#6b7280">140k</text>
+<line x1="580.0" y1="102" x2="580.0" y2="442" stroke="#e5e7eb"/>
+<text x="580.0" y="462" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" fill="#6b7280">210k</text>
+<line x1="705.0" y1="102" x2="705.0" y2="442" stroke="#e5e7eb"/>
+<text x="705.0" y="462" text-anchor="middle" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" fill="#6b7280">280k</text>
+<line x1="28" y1="272.0" x2="832" y2="272.0" stroke="#e5e7eb" stroke-dasharray="4 4"/>
+<text x="193" y="127.2" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11.5" font-weight="600" fill="#111827">Mode A · Single-Pass</text>
+<rect x="205.0" y="110.1" width="41.1" height="26.4" fill="#2563eb"/>
+<rect x="246.1" y="110.1" width="25.4" height="26.4" fill="#0d9488"/>
+<text x="279.5" y="127.2" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="10.5" font-weight="600" fill="#374151">37.2k · 1.0× · 97s</text>
+<text x="193" y="169.8" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11.5" font-weight="600" fill="#111827">Mode A · Inline Roleplay</text>
+<rect x="205.0" y="152.6" width="41.6" height="26.4" fill="#2563eb"/>
+<rect x="246.6" y="152.6" width="28.3" height="26.4" fill="#0d9488"/>
+<text x="282.9" y="169.8" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="10.5" font-weight="600" fill="#374151">39.1k · 1.05× · 108s</text>
+<text x="193" y="212.2" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11.5" font-weight="600" fill="#111827">Mode A · loop-review Quick</text>
+<rect x="205.0" y="195.1" width="95.4" height="26.4" fill="#2563eb"/>
+<rect x="300.4" y="195.1" width="27.1" height="26.4" fill="#0d9488"/>
+<rect x="327.5" y="195.1" width="351.4" height="26.4" fill="#d97706"/>
+<text x="686.9" y="212.2" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="10.5" font-weight="600" fill="#374151">265.4k · 7.1× (3 SAs) · 279s</text>
+<text x="193" y="254.8" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11.5" font-weight="600" fill="#dc2626">Mode A · Full* (0 SAs)</text>
+<rect x="205.0" y="237.6" width="41.7" height="26.4" fill="#2563eb"/>
+<rect x="246.7" y="237.6" width="29.8" height="26.4" fill="#0d9488"/>
+<text x="284.5" y="254.8" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="10.5" font-weight="600" fill="#374151">40.0k · 1.1×* · 109s</text>
+<text x="193" y="297.2" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11.5" font-weight="600" fill="#111827">Mode B · Single-Pass</text>
+<rect x="205.0" y="280.1" width="38.8" height="26.4" fill="#2563eb"/>
+<rect x="243.8" y="280.1" width="19.0" height="26.4" fill="#0d9488"/>
+<text x="270.8" y="297.2" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="10.5" font-weight="600" fill="#374151">32.4k · 1.0× · 81s</text>
+<text x="193" y="339.8" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11.5" font-weight="600" fill="#111827">Mode B · Inline Roleplay</text>
+<rect x="205.0" y="322.6" width="38.8" height="26.4" fill="#2563eb"/>
+<rect x="243.8" y="322.6" width="24.9" height="26.4" fill="#0d9488"/>
+<text x="276.7" y="339.8" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="10.5" font-weight="600" fill="#374151">35.7k · 1.1× · 103s</text>
+<text x="193" y="382.2" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11.5" font-weight="600" fill="#111827">Mode B · loop-review Quick</text>
+<rect x="205.0" y="365.1" width="103.0" height="26.4" fill="#2563eb"/>
+<rect x="308.0" y="365.1" width="39.1" height="26.4" fill="#0d9488"/>
+<rect x="347.1" y="365.1" width="163.4" height="26.4" fill="#d97706"/>
+<text x="518.5" y="382.2" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="10.5" font-weight="600" fill="#374151">171.1k · 5.3× (2 SAs) · 248s</text>
+<text x="193" y="424.8" text-anchor="end" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11.5" font-weight="600" fill="#111827">Mode B · loop-review Full</text>
+<rect x="205.0" y="407.6" width="126.7" height="26.4" fill="#2563eb"/>
+<rect x="331.7" y="407.6" width="56.0" height="26.4" fill="#0d9488"/>
+<rect x="387.7" y="407.6" width="232.5" height="26.4" fill="#d97706"/>
+<text x="628.1" y="424.8" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="10.5" font-weight="600" fill="#374151">232.5k · 7.2× (2 SAs) · 383s</text>
+<line x1="205" y1="102" x2="205" y2="442" stroke="#374151" stroke-width="1.5"/>
+<text x="30" y="486" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="10.5" fill="#6b7280">*Mode A Full (v1.1) fell back to 0 subagents in v2 due to prompt wording (fixed in run_agy_benchmark.py).</text>
+</svg>

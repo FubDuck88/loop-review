@@ -46,18 +46,32 @@ agy models
 # 2. Run the blind benchmark harness (captures Chair + subagent stream-json token usage)
 # Use --dangerously-skip-permissions only on these isolated temp-dir synthetic fixtures
 # so headless `agy` does not soft-deny read-only test/subagent tools.
+# Add --include-loop2 to automatically stage v2 and run Loop #2 verification.
 python3 benchmarks/run_agy_benchmark.py \
   --model gemini-4-neon-high \
   --trials 1 \
+  --include-loop2 \
   --dangerously-skip-permissions \
   --out-dir /tmp/loop-review-bench
 ```
 
-*(Run `python3 benchmarks/run_agy_benchmark.py --dry-run` to self-test the `stream-json` parser and blind staging without spending quota.)*
+*(Run `python3 benchmarks/run_agy_benchmark.py --dry-run` to self-test the `stream-json` parser, Windows `file:///` URI handling, top-level JSONL subagent summing, Loop #2 deltas, and blind staging without spending quota.)*
 
 ---
 
-## 4. Generating Benchmark Charts (Zero Dependencies)
+## 4. Measured Pilot Results (`gemini-4-neon-high`, `N = 1`)
+
+Real measured pilot graphs from Antigravity CLI (`agy`, `gemini-4-neon-high`, commit `e5b077b`, including recovered on-disk subagent `transcript.jsonl` tokens) plus our isolated blind Mode A Loop #1 → Loop #2 pilot:
+
+![Measured Token Usage: Chair vs. Subagents](./charts/01_token_cost_breakdown.svg)
+
+![Uncached Tokens vs. Prompt Cache Reads](./charts/02_uncached_vs_cache_reads.svg)
+
+![Mode A Debate Convergence & Loop #2 Trajectory](./charts/03_mode_a_convergence.svg)
+
+---
+
+## 5. Generating Custom Benchmark Charts (Zero Dependencies)
 
 1. Score the saved JSON responses in `/tmp/loop-review-bench/` against [`ground_truth.json`](./ground_truth.json).
 2. Copy [`results.template.json`](./results.template.json) to a local file (e.g., `/tmp/my_results.json`) and fill in your **real measured** token counts and scores (never fabricate numbers).

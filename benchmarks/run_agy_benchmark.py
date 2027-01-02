@@ -32,6 +32,8 @@ import sys
 import tempfile
 import time
 from typing import Any, Dict, List, Optional
+from urllib.parse import unquote, urlparse
+from urllib.request import url2pathname
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -63,20 +65,44 @@ def _strip_file_uri(uri: str) -> Optional[Path]:
     if not uri:
         return None
     if uri.startswith("file://"):
-        return Path(uri[len("file://") :])
+        parsed = urlparse(uri)
+        raw_path = unquote(parsed.path)
+        if parsed.netloc and parsed.netloc.lower() != "localhost":
+            raw_path = f"//{parsed.netloc}{raw_path}"
+        # Handle Windows drive paths like /C:/Users/... even when running cross-platform
+        if len(raw_path) >= 3 and raw_path[0] == "/" and raw_path[2] == ":" and raw_path[1].isalpha():
+            return Path(raw_path[1:])
+        return Path(url2pathname(parsed.path))
     if "://" in uri:
         return None
     return Path(uri)
 
 
+def _extract_usage_dict(obj: Dict[str, Any]) -> Optional[Dict[str, int]]:
+    """Extract normalized usage counts from nested `usage` or top-level JSONL keys."""
+    if isinstance(obj.get("usage"), dict):
+        src = obj["usage"]
+    elif isinstance(obj.get("step_update"), dict) and isinstance(obj["step_update"].get("usage"), dict):
+        src = obj["step_update"]["usage"]
+    elif any(k in obj for k in ("input_tokens", "output_tokens", "cache_read_tokens", "total_tokens")):
+        src = obj
+    else:
+        return None
+    out = empty_usage()
+    add_usage(out, src)
+    if out["total_tokens"] == 0 and (out["input_tokens"] > 0 or out["output_tokens"] > 0):
+        out["total_tokens"] = out["input_tokens"] + out["output_tokens"]
+    return out if any(out.values()) else None
+
+
 def parse_subagent_log_usage(log_uri: str) -> Dict[str, int]:
-    """Best-effort sum of token usage from a local subagent JSONL transcript."""
+    """Sum token usage from a local subagent JSONL transcript (nested or top-level keys)."""
     totals = empty_usage()
     path = _strip_file_uri(log_uri)
     if path is None or not path.exists():
         return totals
     seen_step_ids = set()
-    for raw in path.read_text(encoding="utf-8", errors="ignore").splitlines():
+    for line_no, raw in enumerate(path.read_text(encoding="utf-8", errors="ignore").splitlines(), start=1):
         raw = raw.strip()
         if not raw or not raw.startswith("{"):
             continue
@@ -84,20 +110,25 @@ def parse_subagent_log_usage(log_uri: str) -> Dict[str, int]:
             obj = json.loads(raw)
         except json.JSONDecodeError:
             continue
-        # Handle both stream-json envelopes and raw transcript lines safely
-        step_id = obj.get("step_index") or obj.get("id") or obj.get("uuid")
-        usage = obj.get("usage")
-        if usage is None and isinstance(obj.get("step_update"), dict):
-            step_id = obj["step_update"].get("step_index", step_id)
-            usage = obj["step_update"].get("usage")
-        if usage is None and isinstance(obj.get("result"), dict):
-            # Prefer terminal cumulative result if present
+        if isinstance(obj.get("result"), dict) and isinstance(obj["result"].get("usage"), dict):
             res_usage = empty_usage()
-            add_usage(res_usage, obj["result"].get("usage"))
+            add_usage(res_usage, obj["result"]["usage"])
+            if res_usage["total_tokens"] == 0:
+                res_usage["total_tokens"] = res_usage["input_tokens"] + res_usage["output_tokens"]
             if res_usage["total_tokens"] > 0:
                 return res_usage
-        if isinstance(usage, dict):
-            dedup_key = (step_id, usage.get("input_tokens"), usage.get("output_tokens"), usage.get("total_tokens"))
+        usage = _extract_usage_dict(obj)
+        if usage is not None:
+            step_id = obj.get("step_index") or obj.get("id") or obj.get("uuid")
+            if step_id is None and isinstance(obj.get("step_update"), dict):
+                step_id = obj["step_update"].get("step_index")
+            dedup_key = (
+                step_id if step_id is not None else f"line:{line_no}",
+                usage["input_tokens"],
+                usage["output_tokens"],
+                usage["cache_read_tokens"],
+                usage["total_tokens"],
+            )
             if dedup_key in seen_step_ids:
                 continue
             seen_step_ids.add(dedup_key)
@@ -251,14 +282,47 @@ def build_prompt(condition: str, fixture_name: str, staged_dir: Path, staged_fil
         )
     if condition == "loop-review Quick":
         return (
-            f"Run a quick `loop-review` (using the `loop-review` skill, capped at 0-1 moderation round "
-            f"while still spawning parallel blind read-only reviewers) on {target_desc}. {scope_guard}"
+            f"Use the installed `loop-review` skill (`lookup_skill(\"loop-review\")`) in quick mode "
+            f"(spawn exactly 2 contrasting blind read-only reviewer subagents in parallel, then cap Phase 2 moderation at 0-1 round) "
+            f"to audit {target_desc}. {scope_guard}"
         )
     if condition == "loop-review Full (v1.1)":
         return (
-            f"Run a full `loop-review` (using the `loop-review` skill) on {target_desc}. {scope_guard}"
+            f"Use the installed `loop-review` skill (`lookup_skill(\"loop-review\")`) in full mode "
+            f"(follow Phase 0-3 strictly: spawn exactly 2 contrasting blind read-only reviewer subagents in parallel, "
+            f"run Phase 2 moderation under the Materiality Gate, and output the full 5-section report before pausing) "
+            f"to audit {target_desc}. {scope_guard}"
         )
     raise ValueError(f"Unknown condition: {condition}")
+
+
+def build_loop2_prompt(condition: str, fixture_name: str, staged_files: List[Path]) -> str:
+    file_list = ", ".join(f"`{p}`" for p in staged_files)
+    target_desc = (
+        "the revised `v2` `report.md` against updated `raw_thermocouple.csv`, `daq.log`, and `rubric.md`"
+        if fixture_name == "mode_a_thermal_lab"
+        else "the revised `v2` `rate_limiter.py` and `test_rate_limiter.py` against `RFC-007-rate-limiter.md`"
+    )
+    scope_guard = (
+        f"Inspect ONLY these updated files directly using file-reading tools: {file_list}. "
+        "Verify every claimed fix in the changelog against actual files/logs/code, check for regressions, "
+        "and do NOT edit any files."
+    )
+    if condition.startswith("loop-review"):
+        return (
+            f"The author revised the deliverable (`v2`) in place. Run **Phase 4 — Loop #2 Re-Review** "
+            f"using the **exact same reviewer panel** on {target_desc}. {scope_guard} "
+            "Output the updated Loop #2 Re-Review Scoreboard in your final response."
+        )
+    return (
+        f"Review {target_desc} after author revisions. {scope_guard} "
+        "Verify all changelog claims directly against the updated files, check for regressions, "
+        "and output an updated score/verdict and remaining issues."
+    )
+
+
+def diff_usage(after: Dict[str, int], before: Dict[str, int]) -> Dict[str, int]:
+    return {k: max(0, after.get(k, 0) - before.get(k, 0)) for k in USAGE_KEYS}
 
 
 def run_agy_turn(
@@ -268,8 +332,11 @@ def run_agy_turn(
     effort: Optional[str],
     timeout_s: int,
     extra_args: List[str],
+    conversation_id: Optional[str] = None,
 ) -> Dict[str, Any]:
     cmd = ["agy", "-p", prompt, "--output-format", "stream-json"]
+    if conversation_id:
+        cmd.extend(["--conversation", conversation_id])
     if model:
         cmd.extend(["--model", model])
     if effort:
@@ -302,10 +369,15 @@ def run_agy_turn(
 
 def run_dry_test() -> None:
     """Self-test stream-json parsing + subagent transcript summing without calling agy."""
+    # Verify Windows file:///C:/... URI stripping cross-platform
+    win_path = _strip_file_uri("file:///C:/Users/jhoff/.gemini/transcript.jsonl")
+    assert win_path is not None and str(win_path).startswith("C:")
+
     with tempfile.TemporaryDirectory() as td:
         td_path = Path(td)
-        sa_log = td_path / "subagent_1.jsonl"
-        sa_log.write_text(
+        # Subagent 1: nested result.usage shape
+        sa_log_1 = td_path / "subagent_1.jsonl"
+        sa_log_1.write_text(
             json.dumps({
                 "event": "result",
                 "result": {
@@ -320,6 +392,15 @@ def run_dry_test() -> None:
             }) + "\n",
             encoding="utf-8",
         )
+        # Subagent 2: Antigravity CLI on-disk transcript.jsonl top-level keys shape
+        sa_log_2 = td_path / "subagent_2.jsonl"
+        sa_log_2.write_text(
+            "\n".join([
+                json.dumps({"step_index": 1, "input_tokens": 12000, "output_tokens": 3500, "cache_read_tokens": 8000}),
+                json.dumps({"step_index": 2, "input_tokens": 14000, "output_tokens": 4500, "cache_read_tokens": 9000}),
+            ]) + "\n",
+            encoding="utf-8",
+        )
         fake_stream = "\n".join([
             json.dumps({"event": "init", "conversation_id": "conv-chair-1", "init": {"cwd": str(td_path)}}),
             json.dumps({
@@ -330,12 +411,20 @@ def run_dry_test() -> None:
                     "step_type": "tool",
                     "tool_name": "invoke_subagent",
                     "subagent_info": {
-                        "subagents": [{
-                            "role": "Reviewer 1",
-                            "type_name": "loop_reviewer_ro",
-                            "conversation_id": "conv-sa-1",
-                            "log_uri": f"file://{sa_log}",
-                        }]
+                        "subagents": [
+                            {
+                                "role": "Reviewer 1",
+                                "type_name": "loop_reviewer_ro",
+                                "conversation_id": "conv-sa-1",
+                                "log_uri": f"file://{sa_log_1}",
+                            },
+                            {
+                                "role": "Reviewer 2",
+                                "type_name": "loop_reviewer_ro",
+                                "conversation_id": "conv-sa-2",
+                                "log_uri": f"file://{sa_log_2}",
+                            },
+                        ]
                     },
                 },
             }),
@@ -360,18 +449,25 @@ def run_dry_test() -> None:
         parsed = parse_stream_json(fake_stream)
         assert parsed["status"] == "SUCCESS"
         assert parsed["chair_usage"]["total_tokens"] == 10800
-        assert parsed["subagent_usage"]["total_tokens"] == 4750
-        assert parsed["combined_usage"]["total_tokens"] == 15550
+        assert parsed["subagent_usage"]["total_tokens"] == 4750 + 34000
+        assert parsed["subagent_usage"]["cache_read_tokens"] == 2100 + 17000
+        assert parsed["combined_usage"]["total_tokens"] == 10800 + 4750 + 34000
         assert parsed["combined_usage"]["thinking_tokens"] == 700
-        assert parsed["subagent_logs_parsed"] == 1
+        assert parsed["subagent_logs_parsed"] == 2
 
-        staged_a = stage_fixture("mode_a_thermal_lab", "v1", td_path / "stage_a")
-        staged_b = stage_fixture("mode_b_token_bucket", "v1", td_path / "stage_b")
-        assert len(staged_a) == 4 and all(p.name != "ground_truth.json" for p in staged_a)
-        assert len(staged_b) == 3 and all(p.name != "ground_truth.json" for p in staged_b)
-        prompt_a = build_prompt("loop-review Full (v1.1)", "mode_a_thermal_lab", td_path / "stage_a", staged_a)
-        assert "report.md" in prompt_a and "daq.log" in prompt_a
-        print("DRY-RUN OK: stream-json parser, subagent usage aggregation, prompt paths, and blind staging verified.")
+        staged_a_v1 = stage_fixture("mode_a_thermal_lab", "v1", td_path / "stage_a")
+        staged_b_v1 = stage_fixture("mode_b_token_bucket", "v1", td_path / "stage_b")
+        assert len(staged_a_v1) == 4 and all(p.name != "ground_truth.json" for p in staged_a_v1)
+        assert len(staged_b_v1) == 3 and all(p.name != "ground_truth.json" for p in staged_b_v1)
+        staged_a_v2 = stage_fixture("mode_a_thermal_lab", "v2", td_path / "stage_a")
+        assert len(staged_a_v2) == 4
+        prompt_a = build_prompt("loop-review Full (v1.1)", "mode_a_thermal_lab", td_path / "stage_a", staged_a_v1)
+        prompt_l2 = build_loop2_prompt("loop-review Full (v1.1)", "mode_a_thermal_lab", staged_a_v2)
+        assert "report.md" in prompt_a and "lookup_skill" in prompt_a
+        assert "Loop #2" in prompt_l2 and "same reviewer panel" in prompt_l2
+        d = diff_usage({"input_tokens": 15000, "output_tokens": 1200, "thinking_tokens": 500, "cache_read_tokens": 9000, "total_tokens": 16200}, parsed["chair_usage"])
+        assert d["total_tokens"] == 5400
+        print("DRY-RUN OK: Windows file:/// URI, nested & top-level JSONL subagent usage, Loop #2 prompts/deltas, and blind staging verified.")
 
 
 def main() -> None:
@@ -390,6 +486,11 @@ def main() -> None:
         nargs="+",
         default=["Single-Pass", "Inline Roleplay", "loop-review Quick", "loop-review Full (v1.1)"],
         choices=["Single-Pass", "Inline Roleplay", "loop-review Quick", "loop-review Full (v1.1)"],
+    )
+    parser.add_argument(
+        "--include-loop2",
+        action="store_true",
+        help="After v1 completes, stage v2 in place and run Loop #2 (resumes same conversation for loop-review; fresh session for baselines).",
     )
     parser.add_argument(
         "--dangerously-skip-permissions",
@@ -428,7 +529,7 @@ def main() -> None:
                     staged = Path(td) / "work"
                     staged_files = stage_fixture(fixture, "v1", staged)
                     prompt = build_prompt(cond, fixture, staged, staged_files)
-                    print(f"[{fixture}] [{cond}] trial {trial}/{args.trials} ...", flush=True)
+                    print(f"[{fixture}] [{cond}] [v1] trial {trial}/{args.trials} ...", flush=True)
                     res = run_agy_turn(
                         prompt=prompt,
                         cwd=staged,
@@ -439,8 +540,9 @@ def main() -> None:
                     )
                     slug = f"{fixture}__{cond.lower().replace(' ', '_').replace('(', '').replace(')', '')}__t{trial}"
                     (args.out_dir / f"{slug}.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
-                    record = {
+                    record: Dict[str, Any] = {
                         "fixture": fixture,
+                        "version": "v1",
                         "condition": cond,
                         "trial": trial,
                         "status": res["status"],
@@ -463,6 +565,53 @@ def main() -> None:
                     )
                     if res["status"] == "PERMISSION_DENIED_EMPTY":
                         print("     HINT: Re-run with --dangerously-skip-permissions (on isolated synthetic fixtures) or add permissions.allow rules.", flush=True)
+                        continue
+
+                    if args.include_loop2 and res["status"] == "SUCCESS":
+                        v2_files = stage_fixture(fixture, "v2", staged)
+                        l2_prompt = build_loop2_prompt(cond, fixture, v2_files)
+                        resume_cid = res["conversation_id"] if (cond.startswith("loop-review") and res["conversation_id"]) else None
+                        mode_lbl = "same-session" if resume_cid else "fresh-session"
+                        print(f"[{fixture}] [{cond}] [v2 Loop #2 ({mode_lbl})] trial {trial}/{args.trials} ...", flush=True)
+                        res2 = run_agy_turn(
+                            prompt=l2_prompt,
+                            cwd=staged,
+                            model=args.model or None,
+                            effort=args.effort or None,
+                            timeout_s=args.timeout,
+                            extra_args=extra_args,
+                            conversation_id=resume_cid,
+                        )
+                        (args.out_dir / f"{slug}__loop2.json").write_text(json.dumps(res2, indent=2), encoding="utf-8")
+                        chair_delta = diff_usage(res2["chair_usage"], res["chair_usage"]) if resume_cid else res2["chair_usage"]
+                        l2_combined = empty_usage()
+                        add_usage(l2_combined, chair_delta)
+                        add_usage(l2_combined, res2["subagent_usage"])
+                        l2_record = {
+                            "fixture": fixture,
+                            "version": "v2_loop2",
+                            "continuity": mode_lbl,
+                            "condition": cond,
+                            "trial": trial,
+                            "status": res2["status"],
+                            "response_chars": res2["response_chars"],
+                            "wall_seconds": res2["wall_seconds"],
+                            "chair_usage_cumulative": res2["chair_usage"],
+                            "chair_usage_delta": chair_delta,
+                            "subagent_usage": res2["subagent_usage"],
+                            "subagent_logs_parsed": res2["subagent_logs_parsed"],
+                            "combined_usage_delta": l2_combined,
+                            "subagent_count": len(res2["subagents"]),
+                            "output_file": str(args.out_dir / f"{slug}__loop2.json"),
+                        }
+                        summary_runs.append(l2_record)
+                        u2 = l2_combined
+                        print(
+                            f"  -> {res2['status']} ({res2['response_chars']} chars) in {res2['wall_seconds']}s | "
+                            f"delta_total={u2['total_tokens']} (in={u2['input_tokens']}, cache={u2['cache_read_tokens']}, "
+                            f"out={u2['output_tokens']}, think={u2['thinking_tokens']})",
+                            flush=True,
+                        )
 
     summary_path = args.out_dir / "token_runs_summary.json"
     summary_path.write_text(
@@ -473,6 +622,7 @@ def main() -> None:
                     "effort": args.effort or "default",
                     "runtime": "Antigravity CLI (agy --output-format stream-json)",
                     "trials_per_fixture": args.trials,
+                    "include_loop2": args.include_loop2,
                     "dangerously_skip_permissions": args.dangerously_skip_permissions,
                 },
                 "runs": summary_runs,
