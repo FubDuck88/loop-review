@@ -63,6 +63,8 @@ python3 benchmarks/run_agy_benchmark.py \
 
 Real measured pilot graphs from Antigravity CLI (`agy`, `gemini-4-neon-high`, commit `e5b077b`, including recovered on-disk subagent `transcript.jsonl` tokens) plus our isolated blind Mode A Loop #1 → Loop #2 pilot:
 
+![Quality & Rigor Gains: Single-Pass vs. loop-review](./charts/00_performance_gains.svg)
+
 ![Measured Token Usage: Chair vs. Subagents](./charts/01_token_cost_breakdown.svg)
 
 ![Uncached Tokens vs. Prompt Cache Reads](./charts/02_uncached_vs_cache_reads.svg)

@@ -135,6 +135,8 @@ See complete anonymized sample reports (including Debate Evolution tables, Chair
 
 Measured on our synthetic planted-trap fixtures (`N = 1`, `gemini-4-neon-high` on Antigravity CLI `agy`, including recovered on-disk subagent tokens — see [`benchmarks/README.md`](./benchmarks/README.md) to reproduce):
 
+![Quality & Rigor Gains: Single-Pass vs. loop-review](./benchmarks/charts/00_performance_gains.svg)
+
 ![Measured Token Usage: Chair vs. Subagents](./benchmarks/charts/01_token_cost_breakdown.svg)
 
 ![Uncached Tokens vs. Prompt Cache Reads](./benchmarks/charts/02_uncached_vs_cache_reads.svg)
