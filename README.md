@@ -131,6 +131,18 @@ See complete anonymized sample reports (including Debate Evolution tables, Chair
 
 ---
 
+## Measured Benchmarks (Pilot, `gemini-4-neon-high`)
+
+Measured on our synthetic planted-trap fixtures (`N = 1`, `gemini-4-neon-high` on Antigravity CLI `agy`, including recovered on-disk subagent tokens — see [`benchmarks/README.md`](./benchmarks/README.md) to reproduce):
+
+![Measured Token Usage: Chair vs. Subagents](./benchmarks/charts/01_token_cost_breakdown.svg)
+
+![Uncached Tokens vs. Prompt Cache Reads](./benchmarks/charts/02_uncached_vs_cache_reads.svg)
+
+![Mode A Debate Convergence & Loop #2 Trajectory](./benchmarks/charts/03_mode_a_convergence.svg)
+
+---
+
 ## Repository Structure
 
 ```text
@@ -143,6 +155,13 @@ loop-review/
 ├── examples/
 │   ├── engineering_report_loop_review.md      # Anonymized Mode A sample report (Loop #1 + Loop #2)
 │   └── code_rfc_loop_review.md                # Anonymized Mode B sample report (Loop #1 + Loop #2)
+├── benchmarks/
+│   ├── README.md                              # Planted-trap evaluation protocol & pilot methodology
+│   ├── fixtures/                              # Synthetic Mode A (report/CSV/log) & Mode B (code/RFC) v1 & v2 suites
+│   ├── ground_truth.json                      # Hidden grading key (traps, decoys, injections, Loop #2 checks)
+│   ├── run_agy_benchmark.py                   # Zero-dependency Antigravity CLI token & Loop #2 harness
+│   ├── plot_benchmarks.py                     # Zero-dependency Python 3 SVG chart generator
+│   └── charts/                                # Published pilot SVG charts
 ├── README.md
 └── LICENSE
 ```
