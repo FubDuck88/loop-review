@@ -174,8 +174,8 @@ def plot_convergence(data: Dict[str, Any], out_path: Path) -> None:
     if not stages:
         return
 
-    w, h = 760, 420
-    left, right, top, bottom = 72, 42, 98, 66
+    w, h = 800, 430
+    left, right, top, bottom = 84, 86, 98, 66
     pw, ph = w - left - right, h - top - bottom
 
     svg = _svg_header(
@@ -218,7 +218,15 @@ def plot_convergence(data: Dict[str, Any], out_path: Path) -> None:
         svg.append(f'<line x1="{x:.1f}" y1="{top}" x2="{x:.1f}" y2="{top + ph}" stroke="{PALETTE["grid"]}" stroke-dasharray="3 3"/>')
         svg.append(f'<text x="{x:.1f}" y="{top + ph + 22}" text-anchor="middle" font-family="{FONT}" font-size="11" font-weight="600" fill="{PALETTE["text"]}">{escape(st)}</text>')
 
-    def draw_series(vals: Sequence[Optional[float]], color: str, dashed: bool = False) -> None:
+    def draw_series(
+        vals: Sequence[Optional[float]],
+        color: str,
+        dashed: bool = False,
+        dx: float = 0.0,
+        dy: float = -10.0,
+        anchor: str = "middle",
+        prefix: str = "",
+    ) -> None:
         pts: List[Tuple[float, float, float]] = []
         for x, v in zip(xs, vals):
             if isinstance(v, (int, float)):
@@ -229,11 +237,11 @@ def plot_convergence(data: Dict[str, Any], out_path: Path) -> None:
             svg.append(f'<path d="{d}" fill="none" stroke="{color}" stroke-width="2.8"{dash_attr}/>')
         for x, y, v in pts:
             svg.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5" fill="{color}" stroke="#ffffff" stroke-width="1.5"/>')
-            svg.append(f'<text x="{x:.1f}" y="{y - 10:.1f}" text-anchor="middle" font-family="{FONT}" font-size="10" font-weight="600" fill="{color}">{v:.1f}</text>')
+            svg.append(f'<text x="{x + dx:.1f}" y="{y + dy:.1f}" text-anchor="{anchor}" font-family="{FONT}" font-size="10" font-weight="600" fill="{color}">{prefix}{v:.1f}</text>')
 
-    draw_series(r1, PALETTE["red"])
-    draw_series(r2, PALETTE["teal"])
-    draw_series(mod, PALETTE["blue"], dashed=True)
+    draw_series(r1, PALETTE["red"], dy=18.0)
+    draw_series(r2, PALETTE["teal"], dy=-11.0)
+    draw_series(mod, PALETTE["blue"], dashed=True, dx=10.0, dy=4.0, anchor="start", prefix="Final ")
 
     svg.append(f'<line x1="{left}" y1="{top + ph}" x2="{w - right}" y2="{top + ph}" stroke="{PALETTE["axis"]}" stroke-width="1.5"/>')
     svg.append("</svg>")

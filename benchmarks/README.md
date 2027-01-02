@@ -35,10 +35,27 @@ Run each fixture (`N = 3` trials) on the **same model and runtime** across 4 int
 
 ---
 
-## 3. Generating Benchmark Charts (Zero Dependencies)
+## 3. Measuring Exact Token Usage on a Gemini Subscription (`agy`)
 
-1. Copy [`results.template.json`](./results.template.json) to a local file (e.g., `/tmp/my_results.json`) and fill in your **real measured** run metrics (never fabricate numbers).
-2. Render all 5 SVG charts using Python 3 standard library only:
+Google AI Pro / Ultra subscribers can capture exact server-side token usage (`input_tokens`, `output_tokens`, `thinking_tokens`, `cache_read_tokens`, `total_tokens`) locally with **Antigravity CLI (`agy`)**—no separate API key required:
+
+```bash
+# 1. Confirm available model slugs on your Gemini subscription
+agy models
+
+# 2. Run the blind benchmark harness (captures Chair + subagent stream-json token usage)
+python3 benchmarks/run_agy_benchmark.py --model gemini-4-neon-high --trials 3 --out-dir /tmp/loop-review-bench
+```
+
+*(Run `python3 benchmarks/run_agy_benchmark.py --dry-run` to self-test the `stream-json` parser and blind staging without spending quota.)*
+
+---
+
+## 4. Generating Benchmark Charts (Zero Dependencies)
+
+1. Score the saved JSON responses in `/tmp/loop-review-bench/` against [`ground_truth.json`](./ground_truth.json).
+2. Copy [`results.template.json`](./results.template.json) to a local file (e.g., `/tmp/my_results.json`) and fill in your **real measured** token counts and scores (never fabricate numbers).
+3. Render all 5 SVG charts using Python 3 standard library only:
 
 ```bash
 python3 benchmarks/plot_benchmarks.py --input /tmp/my_results.json --out-dir /tmp/loop-review-charts
