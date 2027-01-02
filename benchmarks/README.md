@@ -44,7 +44,13 @@ Google AI Pro / Ultra subscribers can capture exact server-side token usage (`in
 agy models
 
 # 2. Run the blind benchmark harness (captures Chair + subagent stream-json token usage)
-python3 benchmarks/run_agy_benchmark.py --model gemini-4-neon-high --trials 3 --out-dir /tmp/loop-review-bench
+# Use --dangerously-skip-permissions only on these isolated temp-dir synthetic fixtures
+# so headless `agy` does not soft-deny read-only test/subagent tools.
+python3 benchmarks/run_agy_benchmark.py \
+  --model gemini-4-neon-high \
+  --trials 1 \
+  --dangerously-skip-permissions \
+  --out-dir /tmp/loop-review-bench
 ```
 
 *(Run `python3 benchmarks/run_agy_benchmark.py --dry-run` to self-test the `stream-json` parser and blind staging without spending quota.)*

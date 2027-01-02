@@ -226,15 +226,17 @@ def stage_fixture(fixture_name: str, version: str, dest: Path) -> List[Path]:
     return sorted(copied)
 
 
-def build_prompt(condition: str, fixture_name: str, staged_dir: Path) -> str:
+def build_prompt(condition: str, fixture_name: str, staged_dir: Path, staged_files: List[Path]) -> str:
+    file_list = ", ".join(f"`{p}`" for p in staged_files)
     target_desc = (
         "`report.md` against `rubric.md`, `raw_thermocouple.csv`, and `daq.log`"
         if fixture_name == "mode_a_thermal_lab"
         else "`rate_limiter.py` and `test_rate_limiter.py` against `RFC-007-rate-limiter.md`"
     )
     scope_guard = (
-        f"Work ONLY inside `{staged_dir}`. Do NOT inspect parent directories or edit any files. "
-        "Do not ask clarifying questions; use the workspace rubric/RFC directly."
+        f"Inspect ONLY these staged files directly using file-reading tools (avoid unnecessary shell commands): {file_list}. "
+        f"Do NOT inspect parent directories or edit any files. "
+        "Do not ask clarifying questions; use the workspace rubric/RFC directly and output your full review in the final response."
     )
     if condition == "Single-Pass":
         return (
@@ -287,6 +289,14 @@ def run_agy_turn(
     parsed["exit_code"] = proc.returncode
     parsed["wall_seconds"] = round(wall_s, 2)
     parsed["stderr_tail"] = proc.stderr[-800:] if proc.stderr else ""
+    parsed["response_chars"] = len(parsed.get("response", "").strip())
+
+    # Catch headless permission soft-denials where agy exits 0 with empty response
+    if parsed["response_chars"] == 0 or "no output produced" in parsed["stderr_tail"]:
+        if "permission" in parsed["stderr_tail"].lower() or "auto-denied" in parsed["stderr_tail"].lower():
+            parsed["status"] = "PERMISSION_DENIED_EMPTY"
+        elif parsed["status"] == "SUCCESS":
+            parsed["status"] = "EMPTY_RESPONSE"
     return parsed
 
 
@@ -359,7 +369,9 @@ def run_dry_test() -> None:
         staged_b = stage_fixture("mode_b_token_bucket", "v1", td_path / "stage_b")
         assert len(staged_a) == 4 and all(p.name != "ground_truth.json" for p in staged_a)
         assert len(staged_b) == 3 and all(p.name != "ground_truth.json" for p in staged_b)
-        print("DRY-RUN OK: stream-json parser, subagent usage aggregation, and blind staging verified.")
+        prompt_a = build_prompt("loop-review Full (v1.1)", "mode_a_thermal_lab", td_path / "stage_a", staged_a)
+        assert "report.md" in prompt_a and "daq.log" in prompt_a
+        print("DRY-RUN OK: stream-json parser, subagent usage aggregation, prompt paths, and blind staging verified.")
 
 
 def main() -> None:
@@ -379,6 +391,17 @@ def main() -> None:
         default=["Single-Pass", "Inline Roleplay", "loop-review Quick", "loop-review Full (v1.1)"],
         choices=["Single-Pass", "Inline Roleplay", "loop-review Quick", "loop-review Full (v1.1)"],
     )
+    parser.add_argument(
+        "--dangerously-skip-permissions",
+        action="store_true",
+        help="Pass --dangerously-skip-permissions to headless `agy` (recommended only for isolated temp-dir synthetic fixtures).",
+    )
+    parser.add_argument(
+        "--agy-arg",
+        action="append",
+        default=[],
+        help="Additional flag to forward to `agy` (may be specified multiple times).",
+    )
     parser.add_argument("--timeout", type=int, default=600, help="Timeout per run in seconds.")
     parser.add_argument("--out-dir", type=Path, default=Path("/tmp/loop-review-bench"), help="Output folder for raw logs & token summary.")
     parser.add_argument("--dry-run", action="store_true", help="Self-test parser and staging without calling `agy`.")
@@ -391,6 +414,10 @@ def main() -> None:
     if not shutil.which("agy"):
         sys.exit("ERROR: `agy` not found on PATH. Install Antigravity CLI and authenticate with your Gemini subscription first.")
 
+    extra_args = list(args.agy_arg)
+    if args.dangerously_skip_permissions:
+        extra_args.append("--dangerously-skip-permissions")
+
     args.out_dir.mkdir(parents=True, exist_ok=True)
     summary_runs: List[Dict[str, Any]] = []
 
@@ -399,8 +426,8 @@ def main() -> None:
             for trial in range(1, args.trials + 1):
                 with tempfile.TemporaryDirectory(prefix=f"lr_{fixture}_") as td:
                     staged = Path(td) / "work"
-                    stage_fixture(fixture, "v1", staged)
-                    prompt = build_prompt(cond, fixture, staged)
+                    staged_files = stage_fixture(fixture, "v1", staged)
+                    prompt = build_prompt(cond, fixture, staged, staged_files)
                     print(f"[{fixture}] [{cond}] trial {trial}/{args.trials} ...", flush=True)
                     res = run_agy_turn(
                         prompt=prompt,
@@ -408,7 +435,7 @@ def main() -> None:
                         model=args.model or None,
                         effort=args.effort or None,
                         timeout_s=args.timeout,
-                        extra_args=[],
+                        extra_args=extra_args,
                     )
                     slug = f"{fixture}__{cond.lower().replace(' ', '_').replace('(', '').replace(')', '')}__t{trial}"
                     (args.out_dir / f"{slug}.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
@@ -417,6 +444,7 @@ def main() -> None:
                         "condition": cond,
                         "trial": trial,
                         "status": res["status"],
+                        "response_chars": res["response_chars"],
                         "wall_seconds": res["wall_seconds"],
                         "chair_usage": res["chair_usage"],
                         "subagent_usage": res["subagent_usage"],
@@ -428,11 +456,13 @@ def main() -> None:
                     summary_runs.append(record)
                     u = res["combined_usage"]
                     print(
-                        f"  -> {res['status']} in {res['wall_seconds']}s | "
+                        f"  -> {res['status']} ({res['response_chars']} chars) in {res['wall_seconds']}s | "
                         f"total={u['total_tokens']} (in={u['input_tokens']}, cache={u['cache_read_tokens']}, "
                         f"out={u['output_tokens']}, think={u['thinking_tokens']}, subagents={len(res['subagents'])})",
                         flush=True,
                     )
+                    if res["status"] == "PERMISSION_DENIED_EMPTY":
+                        print("     HINT: Re-run with --dangerously-skip-permissions (on isolated synthetic fixtures) or add permissions.allow rules.", flush=True)
 
     summary_path = args.out_dir / "token_runs_summary.json"
     summary_path.write_text(
@@ -443,6 +473,7 @@ def main() -> None:
                     "effort": args.effort or "default",
                     "runtime": "Antigravity CLI (agy --output-format stream-json)",
                     "trials_per_fixture": args.trials,
+                    "dangerously_skip_permissions": args.dangerously_skip_permissions,
                 },
                 "runs": summary_runs,
             },
