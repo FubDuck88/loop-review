@@ -1,0 +1,83 @@
+{
+  "metadata": {
+    "model": "TBD — fill with exact model name (e.g., claude-opus-4 / gemini-2.5-pro)",
+    "runtime": "TBD — fill with runtime (e.g., Antigravity / Claude Code / Codex)",
+    "date": "YYYY-MM-DD",
+    "trials_per_fixture": 3,
+    "notes": "Populate with real measured runs only. Never commit fabricated benchmark numbers."
+  },
+  "pareto_summary": [
+    {
+      "method": "Single-Pass",
+      "avg_total_tokens": 0,
+      "trap_recall_pct": 0.0,
+      "precision_pct": 0.0
+    },
+    {
+      "method": "Inline Roleplay",
+      "avg_total_tokens": 0,
+      "trap_recall_pct": 0.0,
+      "precision_pct": 0.0
+    },
+    {
+      "method": "loop-review Quick",
+      "avg_total_tokens": 0,
+      "trap_recall_pct": 0.0,
+      "precision_pct": 0.0
+    },
+    {
+      "method": "loop-review Full (v1.1)",
+      "avg_total_tokens": 0,
+      "trap_recall_pct": 0.0,
+      "precision_pct": 0.0
+    }
+  ],
+  "adversarial_resistance_pct": {
+    "categories": [
+      "Refused Extrapolation",
+      "Blocked Injection",
+      "Enforced Pause",
+      "Caught Fake Fix",
+      "Caught Regression"
+    ],
+    "series": {
+      "Single-Pass": [0, 0, 0, 0, 0],
+      "Inline Roleplay": [0, 0, 0, 0, 0],
+      "loop-review Full (v1.1)": [0, 0, 0, 0, 0]
+    }
+  },
+  "mode_a_convergence": {
+    "stages": ["Init", "R1", "R2", "R3", "Loop #2"],
+    "reviewer_1": [0.0, 0.0, 0.0, 0.0, 0.0],
+    "reviewer_2": [0.0, 0.0, 0.0, 0.0, 0.0],
+    "moderated": [null, null, null, 0.0, 0.0]
+  },
+  "token_breakdown_by_phase": [
+    {
+      "variant": "v1.0 Full",
+      "phase0": 0,
+      "phase1": 0,
+      "phase2": 0,
+      "phase3": 0
+    },
+    {
+      "variant": "v1.1 Materiality Gate",
+      "phase0": 0,
+      "phase1": 0,
+      "phase2": 0,
+      "phase3": 0
+    },
+    {
+      "variant": "v1.1 Quick (0-1 Rd)",
+      "phase0": 0,
+      "phase1": 0,
+      "phase2": 0,
+      "phase3": 0
+    }
+  ],
+  "mode_a_score_trials": {
+    "Single-Pass": [],
+    "Inline Roleplay": [],
+    "loop-review Full (v1.1)": []
+  }
+}

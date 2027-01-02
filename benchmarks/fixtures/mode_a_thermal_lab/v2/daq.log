@@ -1,0 +1,5 @@
+[2026-11-14 10:00:00] DAQ_INIT rig=HEATSINK_BENCH_02 fan_rpm=4800 sensors=3x_TypeK_thermocouple tolerance=+/-1.5C
+[2026-11-14 10:00:01] HEATER_SUPPLY rated_max=60.0W actual_steps=15.0W,30.0W,45.0W (60.0W still unavailable)
+[2026-11-14 10:15:00] STEADY_STATE_CHECK step=45.0W interval=30s drift=0.03C/min (<0.1C/min threshold OK)
+[2026-11-14 10:15:30] SENSOR_SUMMARY power_w=45.0 t_amb=24.0C t_center=60.1C t_edge=58.0C t_hotspot=78.2C fan_dba=52.4
+[2026-11-14 10:16:00] RUN_COMPLETE status=OK
